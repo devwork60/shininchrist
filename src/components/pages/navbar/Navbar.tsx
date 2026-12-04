@@ -15,6 +15,7 @@ import {
   type NavItem,
 } from "@/constant/navData";
 import { useAuthUser } from "@/hooks/useAuthUser";
+import { isDashboardPath } from "@/lib/dashboard-paths";
 import CartButton from "@/components/pages/store-page/CartButton";
 import AccountMenu from "./AccountMenu";
 import MobileMenu from "./MobileMenu";
@@ -25,6 +26,9 @@ const Navbar = ({ items }: { items: NavItem[] }) => {
   const [open, setOpen] = useState(false);
   const { user, isAdmin } = useAuthUser();
   const signedIn = Boolean(user);
+
+  // The dashboards (admin, my profile, my courses, teacher) have their own sidebar and header: no public header there.
+  if (isDashboardPath(pathname)) return null;
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--white-color)] shadow-sm">

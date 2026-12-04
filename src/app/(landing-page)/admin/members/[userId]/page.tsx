@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Breadcrumb from "@/components/common-components/Breadcrumb";
 import MemberAccessPanel from "@/components/pages/admin-page/MemberAccessPanel";
 import OrderStatusControl from "@/components/pages/admin-page/OrderStatusControl";
 import ChapterSelectControl from "@/components/pages/admin-page/ChapterSelectControl";
@@ -90,26 +89,13 @@ const MemberDetailPage = async ({
   const { profile, membership } = m;
 
   return (
-    <main className="flex-1 bg-cream py-10 lg:py-14">
-      <div className="wrapper">
+    <div>
         <MainHeading
-          as="h1"
+          as="h2"
           className="!text-primary-green !text-3xl lg:!text-[40px] lg:!leading-tight"
         >
           {profile.fullName ?? m.email}
         </MainHeading>
-        <div className="mt-2">
-          <Breadcrumb
-            items={[
-              { label: "Admin", href: "/admin/members" },
-              { label: "Members", href: "/admin/members" },
-              {
-                label: profile.fullName ?? m.email,
-                href: `/admin/members/${userId}`,
-              },
-            ]}
-          />
-        </div>
         <Link
           href="/admin/members"
           className="mt-3 inline-block text-sm font-semibold text-primary-gold hover:underline"
@@ -321,7 +307,6 @@ const MemberDetailPage = async ({
           </Panel>
         </div>
       </div>
-    </main>
   );
 };
 

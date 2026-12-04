@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import Breadcrumb from "@/components/common-components/Breadcrumb";
 import TeacherCourseView from "@/components/pages/academy/TeacherCourseView";
-import MainHeading from "@/components/pages/typography/MainHeading";
 import { getTeacherAssignedCourseDetail } from "@/lib/academy-teacher-dashboard";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -20,25 +18,12 @@ const TeacherCoursePage = async ({ params }: { params: Promise<{ courseId: strin
   if (!course) notFound();
 
   return (
-    <main className="flex-1 bg-cream py-10 lg:py-14">
-      <div className="wrapper">
-        <MainHeading as="h1" className="!text-primary-green lg:!leading-tight">
-          {course.title}
-        </MainHeading>
-        <div className="mt-2">
-          <Breadcrumb
-            items={[
-              { label: "Home", href: "/" },
-              { label: "Teacher Dashboard", href: "/academy/teacher" },
-              { label: course.title, href: `/academy/teacher/courses/${course.id}` },
-            ]}
-          />
-        </div>
+    <div>
+        <h2 className="font-heading text-2xl font-semibold text-primary-green">{course.title}</h2>
         <div className="mt-6">
           <TeacherCourseView course={course} />
         </div>
       </div>
-    </main>
   );
 };
 

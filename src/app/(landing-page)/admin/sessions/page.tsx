@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
-import Breadcrumb from "@/components/common-components/Breadcrumb";
 import AdminSessionsTable from "@/components/pages/admin-page/AdminSessionsTable";
 import CardDescSm from "@/components/pages/typography/CardDescSm";
-import MainHeading from "@/components/pages/typography/MainHeading";
 import { getAdminUser } from "@/lib/auth";
 import { listUserSessions } from "@/lib/sessions";
 
@@ -25,19 +23,7 @@ const AdminSessionsPage = async () => {
   }));
 
   return (
-    <main className="flex-1 bg-cream py-10 lg:py-14">
-      <div className="wrapper">
-        <MainHeading as="h1" className="!text-primary-green lg:!leading-tight">
-          Session Control
-        </MainHeading>
-        <div className="mt-2">
-          <Breadcrumb
-            items={[
-              { label: "Admin", href: "/admin/sessions" },
-              { label: "Sessions", href: "/admin/sessions" },
-            ]}
-          />
-        </div>
+    <div>
         <CardDescSm className="mt-3 max-w-2xl !text-base !text-text-dark">
           See who is signed in and end every session for a user if their account
           may be at risk.
@@ -46,7 +32,6 @@ const AdminSessionsPage = async () => {
           <AdminSessionsTable initialRows={rows} />
         </div>
       </div>
-    </main>
   );
 };
 

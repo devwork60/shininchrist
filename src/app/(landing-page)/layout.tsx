@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import HideOnDashboard from "@/components/common-components/HideOnDashboard";
 import Footer from "@/components/pages/footer/Footer";
 
 export const metadata: Metadata = {
@@ -15,7 +16,9 @@ export default function LandingPageLayout({
   return (
     <>
       {children}
-      <Footer />
+      <HideOnDashboard>
+        <Footer />
+      </HideOnDashboard>
     </>
   );
 }

@@ -50,7 +50,7 @@ const Card = ({ row }: { row: ManualPaymentRow }) => {
     <li className="grid gap-4 rounded-xl border border-primary-green/10 bg-white-color p-4 lg:grid-cols-[1fr_16rem]">
       <div className="grid gap-3">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <p className="font-heading text-lg font-semibold text-card-heading">
               {row.customer || row.email}
             </p>

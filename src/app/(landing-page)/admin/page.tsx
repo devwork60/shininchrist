@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Breadcrumb from "@/components/common-components/Breadcrumb";
-import MainHeading from "@/components/pages/typography/MainHeading";
 import CardDescSm from "@/components/pages/typography/CardDescSm";
 import UiIcons from "@/components/icons/UiIcons";
 import AuthIcons from "@/components/icons/AuthIcons";
@@ -115,8 +113,7 @@ export default async function AdminDashboardPage() {
   ]);
 
   return (
-    <main className="flex-1 bg-cream py-10 lg:py-14">
-      <div className="wrapper">
+    <div>
         {/* Header & Welcome */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-black/10 pb-6">
           <div>
@@ -124,10 +121,7 @@ export default async function AdminDashboardPage() {
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               Administrator Control Center
             </div>
-            <MainHeading as="h1" className="mt-2 !text-primary-green lg:!leading-tight">
-              Admin Portal
-            </MainHeading>
-            <p className="mt-1 text-sm text-text-dark">
+            <p className="mt-2 text-sm text-text-dark">
               Signed in as <span className="font-semibold text-primary-green">{admin.name || admin.email}</span>
             </p>
           </div>
@@ -136,18 +130,9 @@ export default async function AdminDashboardPage() {
               href="/account"
               className="rounded-xl border border-primary-green/30 bg-white px-4 py-2 text-xs font-semibold text-primary-green hover:bg-primary-green hover:text-white transition-colors"
             >
-              Switch to Member View
+              My Profile
             </Link>
           </div>
-        </div>
-
-        <div className="mt-4">
-          <Breadcrumb
-            items={[
-              { label: "Home", href: "/" },
-              { label: "Admin Portal", href: "/admin" },
-            ]}
-          />
         </div>
 
         {/* Metric Cards Row */}
@@ -349,6 +334,5 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
       </div>
-    </main>
   );
 }

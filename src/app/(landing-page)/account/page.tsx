@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import Breadcrumb from "@/components/common-components/Breadcrumb";
 import AccountProfileCard from "@/components/pages/account-page/AccountProfileCard";
 import MembershipStatusCard from "@/components/pages/account-page/MembershipStatusCard";
 import SecurityCard from "@/components/pages/account-page/SecurityCard";
 import UniformOrderCard from "@/components/pages/account-page/UniformOrderCard";
-import MainHeading from "@/components/pages/typography/MainHeading";
 import {
   STATUS_LABELS,
   buildChecklist,
@@ -64,19 +62,7 @@ const AccountPage = async () => {
   }));
 
   return (
-    <main className="flex-1 bg-cream py-10 lg:py-14">
-      <div className="wrapper">
-        <MainHeading as="h1" className="!text-primary-green lg:!leading-tight">
-          Member Dashboard
-        </MainHeading>
-        <div className="mt-2">
-          <Breadcrumb
-            items={[
-              { label: "Home", href: "/" },
-              { label: "Member Dashboard", href: "/account" },
-            ]}
-          />
-        </div>
+    <div>
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[0.9fr_1.4fr]">
           <AccountProfileCard
             name={profile.fullName ?? user.name}
@@ -138,7 +124,6 @@ const AccountPage = async () => {
         {/* Member Quick Access Portals */}
         <MemberQuickHubs chapter={chapter} />
       </div>
-    </main>
   );
 };
 

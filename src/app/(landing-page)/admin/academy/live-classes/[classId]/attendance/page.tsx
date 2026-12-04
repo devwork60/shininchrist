@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Breadcrumb from "@/components/common-components/Breadcrumb";
 import ClassAttendanceManager from "@/components/pages/admin-page/ClassAttendanceManager";
-import MainHeading from "@/components/pages/typography/MainHeading";
 import { getAdminClassAttendance } from "@/lib/academy-attendance";
 import { getAdminUser } from "@/lib/auth";
 
@@ -20,25 +18,11 @@ const AttendancePage = async ({ params }: { params: Promise<{ classId: string }>
   if (!data) notFound();
 
   return (
-    <main className="flex-1 bg-cream py-10 lg:py-14">
-      <div className="wrapper">
-        <MainHeading as="h1" className="!text-primary-green lg:!leading-tight">
-          Attendance
-        </MainHeading>
-        <div className="mt-2">
-          <Breadcrumb
-            items={[
-              { label: "Admin", href: "/admin/members" },
-              { label: "Live classes", href: "/admin/academy/live-classes" },
-              { label: "Attendance", href: `/admin/academy/live-classes/${classId}/attendance` },
-            ]}
-          />
-        </div>
+    <div>
         <div className="mt-6">
           <ClassAttendanceManager initial={data} />
         </div>
       </div>
-    </main>
   );
 };
 

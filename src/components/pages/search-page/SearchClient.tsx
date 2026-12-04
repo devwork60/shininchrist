@@ -73,7 +73,7 @@ const SEARCH_DATABASE: SearchEntry[] = [
   {
     title: "Academy Courses & Fields of Learning",
     category: "Academy",
-    description: "Scripture, Arts & Humanities, Sciences, Business, Technology, and Practical Life Skills.",
+    description: "Scripture, Arts & Humanities, Sciences, Business, Technology, and Literacy and Life Skills.",
     href: "/academy/courses",
   },
   {

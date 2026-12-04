@@ -113,6 +113,42 @@ export const membershipApproved = (name: string, memberId: string) =>
     cta: { label: "Open My Account", path: "/account" },
   });
 
+export const teacherApplicationResult = (name: string, accepted: boolean, message: string) =>
+  make(
+    accepted
+      ? "Your ShininChrist teacher application was approved"
+      : "An update on your ShininChrist teacher application",
+    {
+      heading: accepted ? "Welcome to the teaching team" : "Your teacher application",
+      intro: accepted
+        ? `Congratulations, ${first(name)}. Your teacher application has been approved.`
+        : `Hello ${first(name)}, thank you for applying to teach with ShininChrist. We are not able to approve your application at this time.`,
+      rows: message ? [{ label: "Message from the team", value: message }] : [],
+      note: accepted
+        ? "An administrator will contact you about the courses you will teach."
+        : "You are welcome to apply again in the future.",
+      cta: accepted ? { label: "Open My Account", path: "/account" } : undefined,
+    },
+  );
+
+export const enrollmentDecision = (name: string, courseTitle: string, approved: boolean, note: string) =>
+  make(
+    approved
+      ? "You are enrolled in a ShininChrist Academy course"
+      : "An update on your ShininChrist Academy enrollment",
+    {
+      heading: approved ? "You are enrolled" : "Enrollment update",
+      intro: approved
+        ? `Hello ${first(name)}, your enrollment in <strong>${esc(courseTitle)}</strong> has been approved.`
+        : `Hello ${first(name)}, your enrollment in <strong>${esc(courseTitle)}</strong> was not approved or has been closed.`,
+      rows: note ? [{ label: "Message from the team", value: note }] : [],
+      note: approved
+        ? "Your course live classes and progress will appear in your course dashboard."
+        : "You are welcome to request enrollment again from the course page.",
+      cta: { label: "Open the Academy", path: "/academy/courses" },
+    },
+  );
+
 export const membershipSuspended = (name: string, reason: string) =>
   make("Your ShininChrist membership has been suspended", {
     heading: "Membership suspended",

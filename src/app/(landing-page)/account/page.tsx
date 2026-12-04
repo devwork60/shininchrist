@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import Breadcrumb from "@/components/common-components/Breadcrumb";
 import AccountProfileCard from "@/components/pages/account-page/AccountProfileCard";
@@ -104,6 +105,35 @@ const AccountPage = async () => {
             />
           </div>
         </div>
+
+        <div className="mt-8 rounded-xl border border-primary-green/15 bg-white-color p-5">
+          <h2 className="font-heading text-xl font-semibold text-primary-green">My Academy Courses</h2>
+          <p className="mt-1 text-sm text-text-dark">
+            Your course enrollments, live classes, attendance and progress.
+          </p>
+          <Link
+            href="/academy/my-courses"
+            className="mt-3 inline-flex rounded-lg bg-primary-green px-5 py-2.5 text-sm font-semibold text-white-color hover:opacity-90"
+          >
+            Open My Academy Courses
+          </Link>
+        </div>
+
+        {/* Shown only to approved teachers (the role comes from the database). */}
+        {user.roles.includes("teacher") && (
+          <div className="mt-8 rounded-xl border border-primary-gold/30 bg-white-color p-5">
+            <h2 className="font-heading text-xl font-semibold text-primary-green">Teacher Dashboard</h2>
+            <p className="mt-1 text-sm text-text-dark">
+              See the courses assigned to you and the lessons you have sent for review.
+            </p>
+            <Link
+              href="/academy/teacher"
+              className="mt-3 inline-flex rounded-lg bg-primary-green px-5 py-2.5 text-sm font-semibold text-white-color hover:opacity-90"
+            >
+              Open Teacher Dashboard
+            </Link>
+          </div>
+        )}
 
         {/* Member Quick Access Portals */}
         <MemberQuickHubs chapter={chapter} />

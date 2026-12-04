@@ -5,9 +5,9 @@
 export const CONTACT = {
   email: "hello@shininchrist.com",
   whatsappLabel: "Official WhatsApp Inquiry Line — Nigeria",
-  whatsappNumber: "+234 902 861 5032",
+  whatsappNumber: "+234 706 718 0270",
   /** Opens a WhatsApp chat with the official line. */
-  whatsappUrl: "https://wa.me/2349028615032",
+  whatsappUrl: "https://wa.me/2347067180270",
   internationalLabel: "International Ministry Inquiries",
   internationalNote: "Number to be announced soon.",
   /** Evangelist Mercy's own ministry website (music, media, invitations). Opens in a new tab. */

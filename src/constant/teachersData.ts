@@ -17,6 +17,8 @@ export interface TeacherPointData {
   icon: TeacherIconName;
   title: string;
   description: string;
+  /** Optional link for the title (e.g. "Join Our Team" opens the application form). */
+  href?: string;
 }
 
 export const TEACHER_POINTS: TeacherPointData[] = [
@@ -43,7 +45,8 @@ export const TEACHER_POINTS: TeacherPointData[] = [
     icon: "join",
     title: "Join Our Team",
     description:
-      "Interested in teaching with us? See opportunities on our Serve page.",
+      "Interested in teaching with us? Apply below with your CV and cover letter.",
+    href: "#apply",
   },
 ];
 

@@ -28,7 +28,7 @@ const Navbar = ({ items }: { items: NavItem[] }) => {
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--white-color)] shadow-sm">
-      <div className="wrapper flex h-[74px] lg:max-xl:h-16 items-center justify-between gap-2 xl:gap-4">
+      <div className="wrapper flex h-[74px] lg:max-xl:h-16 items-center justify-between gap-2 xl:gap-3 2xl:gap-4">
         <Link href="/" aria-label="ShininChrist home" className="shrink-0">
           <Image
             src="/images/logo.png"
@@ -42,7 +42,8 @@ const Navbar = ({ items }: { items: NavItem[] }) => {
         </Link>
 
         <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-2.5 xl:gap-5">
+          {/* xl:gap-3 up to 1535px: at a 1280px window (about 1265px wide after the scrollbar) wider gaps overflowed. */}
+          <ul className="flex items-center gap-2.5 xl:gap-3 2xl:gap-5">
             {items.map((item) => {
               if (item.children) {
                 return (

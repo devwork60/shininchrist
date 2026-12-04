@@ -17,6 +17,41 @@ export const requireUser = async () => {
   return { user, response: null } as const;
 };
 
+/** Admin or a 401 / 403 response. The role is checked on the server every time (the database connection bypasses RLS). */
+export const requireAdmin = async () => {
+  const user = await getCurrentUser();
+  if (!user)
+    return {
+      user: null,
+      response: NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+    } as const;
+  if (!user.isAdmin)
+    return {
+      user: null,
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    } as const;
+  return { user, response: null } as const;
+};
+
+/**
+ * Teacher or a 401 / 403 response. The teacher role is read for this person on every request. Routes that return a
+ * course must ALSO check that the course is assigned to them (see academy-teacher-dashboard.ts).
+ */
+export const requireTeacher = async () => {
+  const user = await getCurrentUser();
+  if (!user)
+    return {
+      user: null,
+      response: NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+    } as const;
+  if (!user.roles.includes("teacher"))
+    return {
+      user: null,
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    } as const;
+  return { user, response: null } as const;
+};
+
 /**
  * Reads an upload form. A request that is too large to read (or is cut off) gives the person a clear message,
  * instead of a 500 "something went wrong".

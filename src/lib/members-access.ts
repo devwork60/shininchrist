@@ -72,6 +72,19 @@ export const setMemberRole = async (
     await prisma.user_roles.deleteMany({
       where: { user_id: userId, role: target },
     });
+    if (target === "teacher") {
+      // Without the role a person must not keep access to a course's teacher-only material (lessons, live links).
+      const removed = await prisma.academy_course_teachers.deleteMany({ where: { teacher_id: userId } });
+      if (removed.count > 0)
+        await prisma.audit_log.create({
+          data: {
+            actor_id: actor.id,
+            action: "academy.teacher_assignments_removed",
+            target: userId,
+            details: { courses: removed.count },
+          },
+        });
+    }
   }
   await prisma.audit_log.create({
     data: {

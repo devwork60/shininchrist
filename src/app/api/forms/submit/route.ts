@@ -19,6 +19,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Not allowed." }, { status: 400 });
     }
 
+    // Teacher applications have their own route, which checks the signed-in user and validates the CV and cover letter.
+    if (type === "teacher_application") {
+      return NextResponse.json({ error: "Not allowed." }, { status: 400 });
+    }
+
     const user = await getCurrentUser().catch(() => null);
 
     const submission = await saveFormSubmission({

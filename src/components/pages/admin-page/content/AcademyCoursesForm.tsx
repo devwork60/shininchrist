@@ -57,12 +57,25 @@ const swap = <T,>(list: T[], index: number, by: -1 | 1): T[] => {
 type Listed = "lessons" | "resources" | "assignments";
 
 /** Creates, edits and removes Academy courses, with their lessons, learning resources and assignments. */
-const AcademyCoursesForm = ({ initial }: { initial: AcademyCourse[] }) => {
+const AcademyCoursesForm = ({
+  initial,
+  version: initialVersion,
+  lessonVersions: initialLessonVersions,
+}: {
+  initial: AcademyCourse[];
+  /** Fingerprint of the courses as loaded. Sent back on save so a save over newer changes is refused. */
+  version: string;
+  /** "courseId/lessonId" -> how many times the lesson's content has changed (1 = original). */
+  lessonVersions: Record<string, number>;
+}) => {
   const [courses, setCourses] = useState(initial);
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const { busy, message, save } = useSection("academy_courses");
   const [saved, setSaved] = useState(() => JSON.stringify(initial));
+  const [version, setVersion] = useState(initialVersion);
+  const [lessonVersions, setLessonVersions] = useState(initialLessonVersions);
+  const [conflict, setConflict] = useState(false);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -80,9 +93,22 @@ const AcademyCoursesForm = ({ initial }: { initial: AcademyCourse[] }) => {
   };
 
   const remove = (id: string) => {
-    if (!window.confirm("Delete this course and all its lessons, resources and assignments? It disappears when you press Save.")) return;
+    if (
+      !window.confirm(
+        "Delete this course and all its lessons, resources and assignments? It disappears when you press Save. " +
+          "A course that already has enrolments, live classes or teacher history cannot be deleted: set it to Draft instead.",
+      )
+    )
+      return;
     setCourses((prev) => prev.filter((c) => c.id !== id));
   };
+
+  // Course order on the Academy pages follows this list. Moving is only offered while the search box is empty.
+  const moveCourse = (id: string, by: -1 | 1) =>
+    setCourses((prev) => {
+      const index = prev.findIndex((c) => c.id === id);
+      return index < 0 ? prev : swap(prev, index, by);
+    });
 
   // Generic helpers for the three nested lists.
   const addItem = <K extends Listed>(course: AcademyCourse, key: K, item: AcademyCourse[K][number]) =>
@@ -135,6 +161,12 @@ const AcademyCoursesForm = ({ initial }: { initial: AcademyCourse[] }) => {
                   </span>
                 </button>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tag.tone}`}>{tag.value.replace("_", " ")}</span>
+                {!query.trim() && (
+                  <>
+                    <button type="button" className={small} disabled={courses[0]?.id === course.id} onClick={() => moveCourse(course.id, -1)} aria-label={`Move ${course.title} up`}>↑</button>
+                    <button type="button" className={small} disabled={courses[courses.length - 1]?.id === course.id} onClick={() => moveCourse(course.id, 1)} aria-label={`Move ${course.title} down`}>↓</button>
+                  </>
+                )}
                 <button type="button" className={`${small} text-red-800`} onClick={() => remove(course.id)} aria-label={`Delete ${course.title}`}>✕</button>
               </div>
 
@@ -188,7 +220,12 @@ const AcademyCoursesForm = ({ initial }: { initial: AcademyCourse[] }) => {
                     {course.lessons.map((lesson: CourseLesson, i) => (
                       <div key={lesson.id} className="grid gap-3 rounded-md border border-primary-green/10 p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-text-grey">Lesson {i + 1}</span>
+                          <span className="text-xs font-semibold text-text-grey">
+                            Lesson {i + 1}
+                            {lessonVersions[`${course.id}/${lesson.id}`]
+                              ? ` · version ${lessonVersions[`${course.id}/${lesson.id}`]}`
+                              : " · new (not saved yet)"}
+                          </span>
                           <ItemTools course={course} k="lessons" index={i} count={course.lessons.length} />
                         </div>
                         <Field label="Lesson title">
@@ -275,9 +312,35 @@ const AcademyCoursesForm = ({ initial }: { initial: AcademyCourse[] }) => {
         message={message}
         dirty={JSON.stringify(courses) !== saved}
         onSave={async () => {
-          if (await save({ items: courses })) setSaved(JSON.stringify(courses));
+          const sent = JSON.stringify(courses);
+          const ok = await save(
+            { items: courses, version },
+            {
+              onOk: (data) => {
+                if (typeof data.version === "string") setVersion(data.version);
+                if (data.lessonVersions && typeof data.lessonVersions === "object")
+                  setLessonVersions(data.lessonVersions as Record<string, number>);
+                setConflict(false);
+              },
+              onFail: (status) => setConflict(status === 409),
+            },
+          );
+          if (ok) setSaved(sent);
         }}
       />
+      {conflict && (
+        <div className="rounded-md border border-red-800/30 bg-red-50 p-3 text-sm text-red-900">
+          Your changes were <strong>not</strong> saved because the courses changed in the meantime.{" "}
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={() => window.location.reload()}
+          >
+            Reload the latest courses
+          </button>{" "}
+          (copy any text you want to keep first, because reloading discards what you typed).
+        </div>
+      )}
     </Section>
   );
 };

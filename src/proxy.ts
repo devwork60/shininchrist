@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /** Pages that need a signed-in user. Admin and member rules are enforced again inside the pages and API routes. */
-const SIGNED_IN_ONLY = ["/account", "/admin"];
+const SIGNED_IN_ONLY = ["/account", "/admin", "/academy/teacher", "/academy/my-courses"];
 
 export const proxy = async (request: NextRequest) => {
   const { response, user } = await updateSession(request);

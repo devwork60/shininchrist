@@ -9,6 +9,8 @@ import CardDescSm from "@/components/pages/typography/CardDescSm";
 import MainHeading from "@/components/pages/typography/MainHeading";
 import AssignmentSubmit from "@/components/pages/courses-page/AssignmentSubmit";
 import { fieldTitle } from "@/components/pages/courses-page/CourseResults";
+import CourseEnrollmentCard from "@/components/pages/academy/CourseEnrollmentCard";
+import { getMemberCourseEnrollment } from "@/lib/academy-enrollments";
 import { getCurrentUser, getMemberAccess } from "@/lib/auth";
 import { youtubeEmbedUrl } from "@/lib/daily-video";
 import { prisma } from "@/lib/prisma";
@@ -68,6 +70,9 @@ const CoursePage = async ({ params }: PageProps<"/academy/courses/[id]">) => {
   const { signedIn, allowed, userId } = open
     ? await getMemberAccess()
     : { signedIn: false, allowed: false, userId: null };
+  // The member's own enrolment request for this course (published courses only). Lesson access below is unchanged.
+  const enrollmentState =
+    course.status === "published" && userId ? await getMemberCourseEnrollment(userId, course.id) : null;
   // What this member has already sent for this course, so they can see it arrived.
   const mine =
     allowed && userId && course.assignments.length > 0
@@ -128,6 +133,24 @@ const CoursePage = async ({ params }: PageProps<"/academy/courses/[id]">) => {
           <p className="mt-8 rounded-xl border border-primary-gold/30 bg-white-color p-5 text-base text-text-dark">
             This course is coming soon. Lessons will appear here once it opens.
           </p>
+        )}
+
+        {course.status === "published" && (
+          <CourseEnrollmentCard
+            courseId={course.id}
+            signedIn={signedIn}
+            activeMember={enrollmentState?.canRequest ?? false}
+            initial={
+              enrollmentState?.enrollment ?? {
+                courseId: course.id,
+                status: "none",
+                requestCount: 0,
+                requestedAt: null,
+                decidedAt: null,
+                decisionNote: null,
+              }
+            }
+          />
         )}
 
         {open && course.lessons.length > 0 && (

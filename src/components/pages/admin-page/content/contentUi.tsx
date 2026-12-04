@@ -20,7 +20,10 @@ export const useSection = (sectionKey: string) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const save = async (body: unknown) => {
+  const save = async (
+    body: unknown,
+    handlers?: { onOk?: (data: Record<string, unknown>) => void; onFail?: (status: number) => void },
+  ) => {
     setBusy(true);
     setMessage(null);
     const res = await fetch(`/api/admin/content/${sectionKey}`, {
@@ -34,7 +37,12 @@ export const useSection = (sectionKey: string) => {
       ok: res.ok,
       text: res.ok ? "Saved. The public page now shows this." : (data.error ?? "Could not save."),
     });
-    if (res.ok) router.refresh();
+    if (res.ok) {
+      handlers?.onOk?.(data);
+      router.refresh();
+    } else {
+      handlers?.onFail?.(res.status);
+    }
     return res.ok;
   };
   return { busy, message, save };

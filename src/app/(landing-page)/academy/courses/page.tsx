@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import SimpleHero from "@/components/common-components/SimpleHero";
+import AcademyAccountBar from "@/components/pages/courses-page/AcademyAccountBar";
 import CourseCatalogue from "@/components/pages/courses-page/CourseCatalogue";
 import CourseResults from "@/components/pages/courses-page/CourseResults";
 import { COURSES_HERO, COURSES_QUOTE } from "@/constant/coursesData";
@@ -23,6 +24,7 @@ const CoursesPage = async ({
   return (
     <main className="flex-1">
       <SimpleHero {...COURSES_HERO} />
+      <AcademyAccountBar />
       {query && <CourseResults query={query} />}
       <BrowseSection defaultQuery={query} />
       <CourseCatalogue />

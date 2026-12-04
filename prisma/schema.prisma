@@ -24,31 +24,33 @@ model audit_log_entries {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model custom_oauth_providers {
-  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  provider_type           String
-  identifier              String    @unique
-  name                    String
-  client_id               String
-  client_secret           String
-  acceptable_client_ids   String[]  @default([])
-  scopes                  String[]  @default([])
-  pkce_enabled            Boolean   @default(true)
-  attribute_mapping       Json      @default("{}")
-  authorization_params    Json      @default("{}")
-  enabled                 Boolean   @default(true)
-  email_optional          Boolean   @default(false)
-  issuer                  String?
-  discovery_url           String?
-  skip_nonce_check        Boolean   @default(false)
-  cached_discovery        Json?
-  discovery_cached_at     DateTime? @db.Timestamptz(6)
-  authorization_url       String?
-  token_url               String?
-  userinfo_url            String?
-  jwks_uri                String?
-  created_at              DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime  @default(now()) @db.Timestamptz(6)
-  custom_claims_allowlist String[]  @default([])
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider_type             String
+  identifier                String    @unique
+  name                      String
+  client_id                 String
+  client_secret             String
+  acceptable_client_ids     String[]  @default([])
+  scopes                    String[]  @default([])
+  pkce_enabled              Boolean   @default(true)
+  attribute_mapping         Json      @default("{}")
+  authorization_params      Json      @default("{}")
+  enabled                   Boolean   @default(true)
+  email_optional            Boolean   @default(false)
+  issuer                    String?
+  discovery_url             String?
+  skip_nonce_check          Boolean   @default(false)
+  cached_discovery          Json?
+  discovery_cached_at       DateTime? @db.Timestamptz(6)
+  authorization_url         String?
+  token_url                 String?
+  userinfo_url              String?
+  jwks_uri                  String?
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime  @default(now()) @db.Timestamptz(6)
+  custom_claims_allowlist   String[]  @default([])
+  client_auth_method        String    @default("client_secret")
+  client_assertion_audience String?
 
   @@index([created_at])
   @@index([enabled])
@@ -283,19 +285,21 @@ model oauth_consents {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model one_time_tokens {
-  id         String              @id @db.Uuid
-  user_id    String              @db.Uuid
-  token_type one_time_token_type
-  token_hash String
-  relates_to String
-  created_at DateTime            @default(now()) @db.Timestamp(6)
-  updated_at DateTime            @default(now()) @db.Timestamp(6)
-  expires_at DateTime?           @db.Timestamptz(6)
-  users      users               @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id              String              @id @db.Uuid
+  user_id         String              @db.Uuid
+  token_type      one_time_token_type
+  token_hash      String
+  relates_to      String
+  created_at      DateTime            @default(now()) @db.Timestamp(6)
+  updated_at      DateTime            @default(now()) @db.Timestamp(6)
+  expires_at      DateTime?           @db.Timestamptz(6)
+  link_token_hash String?
+  users           users               @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([user_id, token_type])
   @@index([relates_to], map: "one_time_tokens_relates_to_hash_idx", type: Hash)
   @@index([token_hash], map: "one_time_tokens_token_hash_hash_idx", type: Hash)
+  @@index([link_token_hash], map: "one_time_tokens_link_token_hash_hash_idx", type: Hash)
   @@schema("auth")
 }
 
@@ -334,6 +338,7 @@ model saml_providers {
   created_at        DateTime?     @db.Timestamptz(6)
   updated_at        DateTime?     @db.Timestamptz(6)
   name_id_format    String?
+  dedicated_scope   Boolean?
   sso_providers     sso_providers @relation(fields: [sso_provider_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([sso_provider_id])
@@ -485,66 +490,76 @@ model sso_providers {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model users {
-  instance_id                                 String?                 @db.Uuid
-  id                                          String                  @id @db.Uuid
-  aud                                         String?                 @db.VarChar(255)
-  role                                        String?                 @db.VarChar(255)
-  email                                       String?                 @unique(map: "users_email_partial_key", where: raw("(is_sso_user = false)")) @db.VarChar(255)
-  encrypted_password                          String?                 @db.VarChar(255)
-  email_confirmed_at                          DateTime?               @db.Timestamptz(6)
-  invited_at                                  DateTime?               @db.Timestamptz(6)
-  confirmation_token                          String?                 @unique(map: "confirmation_token_idx", where: raw("((confirmation_token)::text !~ '^[0-9 ]*$'::text)")) @db.VarChar(255)
-  confirmation_sent_at                        DateTime?               @db.Timestamptz(6)
-  recovery_token                              String?                 @unique(map: "recovery_token_idx", where: raw("((recovery_token)::text !~ '^[0-9 ]*$'::text)")) @db.VarChar(255)
-  recovery_sent_at                            DateTime?               @db.Timestamptz(6)
-  email_change_token_new                      String?                 @unique(map: "email_change_token_new_idx", where: raw("((email_change_token_new)::text !~ '^[0-9 ]*$'::text)")) @db.VarChar(255)
-  email_change                                String?                 @db.VarChar(255)
-  email_change_sent_at                        DateTime?               @db.Timestamptz(6)
-  last_sign_in_at                             DateTime?               @db.Timestamptz(6)
-  raw_app_meta_data                           Json?
-  raw_user_meta_data                          Json?
-  is_super_admin                              Boolean?
-  created_at                                  DateTime?               @db.Timestamptz(6)
-  updated_at                                  DateTime?               @db.Timestamptz(6)
-  phone                                       String?                 @unique
-  phone_confirmed_at                          DateTime?               @db.Timestamptz(6)
-  phone_change                                String?                 @default("")
-  phone_change_token                          String?                 @default("") @db.VarChar(255)
-  phone_change_sent_at                        DateTime?               @db.Timestamptz(6)
-  confirmed_at                                DateTime?               @default(dbgenerated("LEAST(email_confirmed_at, phone_confirmed_at)")) @db.Timestamptz(6)
-  email_change_token_current                  String?                 @unique(map: "email_change_token_current_idx", where: raw("((email_change_token_current)::text !~ '^[0-9 ]*$'::text)")) @default("") @db.VarChar(255)
-  email_change_confirm_status                 Int?                    @default(0) @db.SmallInt
-  banned_until                                DateTime?               @db.Timestamptz(6)
-  reauthentication_token                      String?                 @unique(map: "reauthentication_token_idx", where: raw("((reauthentication_token)::text !~ '^[0-9 ]*$'::text)")) @default("") @db.VarChar(255)
-  reauthentication_sent_at                    DateTime?               @db.Timestamptz(6)
-  is_sso_user                                 Boolean                 @default(false)
-  deleted_at                                  DateTime?               @db.Timestamptz(6)
-  is_anonymous                                Boolean                 @default(false)
-  identities                                  identities[]
-  mfa_factors                                 mfa_factors[]
-  mfa_recovery_code_sets                      mfa_recovery_code_sets?
-  oauth_authorizations                        oauth_authorizations[]
-  oauth_consents                              oauth_consents[]
-  one_time_tokens                             one_time_tokens[]
-  scim_users                                  scim_users[]
-  sessions                                    sessions[]
-  webauthn_challenges                         webauthn_challenges[]
-  webauthn_credentials                        webauthn_credentials[]
-  audit_log                                   audit_log[]
-  bank_accounts                               bank_accounts[]
-  form_submissions                            form_submissions[]
-  memberships_memberships_approved_byTousers  memberships[]           @relation("memberships_approved_byTousers")
-  memberships_memberships_suspended_byTousers memberships[]           @relation("memberships_suspended_byTousers")
-  memberships_memberships_user_idTousers      memberships?            @relation("memberships_user_idTousers")
-  payment_events                              payment_events[]
-  payments_payments_reviewed_byTousers        payments[]              @relation("payments_reviewed_byTousers")
-  payments                                    payments[]
-  profiles                                    profiles?
-  resource_downloads                          resource_downloads[]
-  site_content                                site_content[]
-  site_settings                               site_settings[]
-  uniform_orders                              uniform_orders[]
-  user_roles                                  user_roles[]
+  instance_id                                                          String?                    @db.Uuid
+  id                                                                   String                     @id @db.Uuid
+  aud                                                                  String?                    @db.VarChar(255)
+  role                                                                 String?                    @db.VarChar(255)
+  email                                                                String?                    @unique(map: "users_email_partial_key", where: raw("(is_sso_user = false)")) @db.VarChar(255)
+  encrypted_password                                                   String?                    @db.VarChar(255)
+  email_confirmed_at                                                   DateTime?                  @db.Timestamptz(6)
+  invited_at                                                           DateTime?                  @db.Timestamptz(6)
+  confirmation_token                                                   String?                    @unique(map: "confirmation_token_idx", where: raw("((confirmation_token)::text !~ '^[0-9 ]*$'::text)")) @db.VarChar(255)
+  confirmation_sent_at                                                 DateTime?                  @db.Timestamptz(6)
+  recovery_token                                                       String?                    @unique(map: "recovery_token_idx", where: raw("((recovery_token)::text !~ '^[0-9 ]*$'::text)")) @db.VarChar(255)
+  recovery_sent_at                                                     DateTime?                  @db.Timestamptz(6)
+  email_change_token_new                                               String?                    @unique(map: "email_change_token_new_idx", where: raw("((email_change_token_new)::text !~ '^[0-9 ]*$'::text)")) @db.VarChar(255)
+  email_change                                                         String?                    @db.VarChar(255)
+  email_change_sent_at                                                 DateTime?                  @db.Timestamptz(6)
+  last_sign_in_at                                                      DateTime?                  @db.Timestamptz(6)
+  raw_app_meta_data                                                    Json?
+  raw_user_meta_data                                                   Json?
+  is_super_admin                                                       Boolean?
+  created_at                                                           DateTime?                  @db.Timestamptz(6)
+  updated_at                                                           DateTime?                  @db.Timestamptz(6)
+  phone                                                                String?                    @unique
+  phone_confirmed_at                                                   DateTime?                  @db.Timestamptz(6)
+  phone_change                                                         String?                    @default("")
+  phone_change_token                                                   String?                    @default("") @db.VarChar(255)
+  phone_change_sent_at                                                 DateTime?                  @db.Timestamptz(6)
+  confirmed_at                                                         DateTime?                  @default(dbgenerated("LEAST(email_confirmed_at, phone_confirmed_at)")) @db.Timestamptz(6)
+  email_change_token_current                                           String?                    @unique(map: "email_change_token_current_idx", where: raw("((email_change_token_current)::text !~ '^[0-9 ]*$'::text)")) @default("") @db.VarChar(255)
+  email_change_confirm_status                                          Int?                       @default(0) @db.SmallInt
+  banned_until                                                         DateTime?                  @db.Timestamptz(6)
+  reauthentication_token                                               String?                    @unique(map: "reauthentication_token_idx", where: raw("((reauthentication_token)::text !~ '^[0-9 ]*$'::text)")) @default("") @db.VarChar(255)
+  reauthentication_sent_at                                             DateTime?                  @db.Timestamptz(6)
+  is_sso_user                                                          Boolean                    @default(false)
+  deleted_at                                                           DateTime?                  @db.Timestamptz(6)
+  is_anonymous                                                         Boolean                    @default(false)
+  identities                                                           identities[]
+  mfa_factors                                                          mfa_factors[]
+  mfa_recovery_code_sets                                               mfa_recovery_code_sets?
+  oauth_authorizations                                                 oauth_authorizations[]
+  oauth_consents                                                       oauth_consents[]
+  one_time_tokens                                                      one_time_tokens[]
+  scim_users                                                           scim_users[]
+  sessions                                                             sessions[]
+  webauthn_challenges                                                  webauthn_challenges[]
+  webauthn_credentials                                                 webauthn_credentials[]
+  academy_attendance                                                   academy_attendance[]
+  academy_course_teachers_academy_course_teachers_assigned_byTousers   academy_course_teachers[]  @relation("academy_course_teachers_assigned_byTousers")
+  academy_course_teachers_academy_course_teachers_teacher_idTousers    academy_course_teachers[]  @relation("academy_course_teachers_teacher_idTousers")
+  academy_courses                                                      academy_courses[]
+  academy_enrollments_academy_enrollments_decided_byTousers            academy_enrollments[]      @relation("academy_enrollments_decided_byTousers")
+  academy_enrollments_academy_enrollments_user_idTousers               academy_enrollments[]      @relation("academy_enrollments_user_idTousers")
+  academy_lesson_revisions_academy_lesson_revisions_reviewed_byTousers academy_lesson_revisions[] @relation("academy_lesson_revisions_reviewed_byTousers")
+  academy_lesson_revisions_academy_lesson_revisions_teacher_idTousers  academy_lesson_revisions[] @relation("academy_lesson_revisions_teacher_idTousers")
+  academy_live_classes                                                 academy_live_classes[]
+  academy_teacher_profiles                                             academy_teacher_profiles?
+  audit_log                                                            audit_log[]
+  bank_accounts                                                        bank_accounts[]
+  form_submissions                                                     form_submissions[]
+  memberships_memberships_approved_byTousers                           memberships[]              @relation("memberships_approved_byTousers")
+  memberships_memberships_suspended_byTousers                          memberships[]              @relation("memberships_suspended_byTousers")
+  memberships_memberships_user_idTousers                               memberships?               @relation("memberships_user_idTousers")
+  payment_events                                                       payment_events[]
+  payments_payments_reviewed_byTousers                                 payments[]                 @relation("payments_reviewed_byTousers")
+  payments                                                             payments[]
+  profiles                                                             profiles?
+  resource_downloads                                                   resource_downloads[]
+  site_content                                                         site_content[]
+  site_settings                                                        site_settings[]
+  uniform_orders                                                       uniform_orders[]
+  user_roles                                                           user_roles[]
 
   @@index([created_at(sort: Desc)], map: "idx_users_created_at_desc")
   @@index([email], map: "idx_users_email")
@@ -620,6 +635,7 @@ model form_submissions {
   users       users?            @relation(fields: [user_id], references: [id], onUpdate: NoAction)
 
   @@index([type, status], map: "form_submissions_type_idx")
+  @@index([type, user_id, created_at(sort: Desc)], map: "form_submissions_type_user_created_idx")
   @@schema("public")
 }
 
@@ -899,6 +915,210 @@ model site_content {
   @@schema("public")
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_attendance {
+  live_class_id        String                    @db.Uuid
+  enrollment_id        String                    @db.Uuid
+  course_id            String
+  status               academy_attendance_status
+  marked_by            String?                   @db.Uuid
+  marked_at            DateTime                  @default(now()) @db.Timestamptz(6)
+  note                 String?
+  academy_enrollments  academy_enrollments       @relation(fields: [enrollment_id, course_id], references: [id, course_id], onDelete: Cascade, onUpdate: NoAction)
+  academy_live_classes academy_live_classes      @relation(fields: [live_class_id, course_id], references: [id, course_id], onDelete: Cascade, onUpdate: NoAction)
+  users                users?                    @relation(fields: [marked_by], references: [id], onUpdate: NoAction)
+
+  @@id([live_class_id, enrollment_id])
+  @@index([enrollment_id], map: "academy_attendance_enrollment")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_course_teachers {
+  course_id                                        String
+  teacher_id                                       String          @db.Uuid
+  assigned_by                                      String?         @db.Uuid
+  created_at                                       DateTime        @default(now()) @db.Timestamptz(6)
+  users_academy_course_teachers_assigned_byTousers users?          @relation("academy_course_teachers_assigned_byTousers", fields: [assigned_by], references: [id], onUpdate: NoAction)
+  academy_courses                                  academy_courses @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users_academy_course_teachers_teacher_idTousers  users           @relation("academy_course_teachers_teacher_idTousers", fields: [teacher_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([course_id, teacher_id])
+  @@index([teacher_id], map: "academy_course_teachers_teacher")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_courses {
+  id                       String                     @id
+  title                    String
+  field                    String
+  summary                  String                     @default("")
+  description              String                     @default("")
+  image                    String                     @default("")
+  image_alt                String                     @default("")
+  level                    String                     @default("")
+  duration                 String                     @default("")
+  status                   academy_course_status      @default(draft)
+  position                 Int                        @default(0)
+  resources                Json                       @default("[]")
+  assignments              Json                       @default("[]")
+  created_by               String?                    @db.Uuid
+  created_at               DateTime                   @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                   @default(now()) @db.Timestamptz(6)
+  academy_course_teachers  academy_course_teachers[]
+  users                    users?                     @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  academy_enrollments      academy_enrollments[]
+  academy_lesson_revisions academy_lesson_revisions[]
+  academy_lessons          academy_lessons[]
+  academy_live_classes     academy_live_classes[]
+
+  @@index([status, position], map: "academy_courses_status_position")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_enrollments {
+  id                                          String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id                                   String
+  user_id                                     String                    @db.Uuid
+  status                                      academy_enrollment_status @default(pending)
+  request_count                               Int                       @default(1)
+  requested_at                                DateTime                  @default(now()) @db.Timestamptz(6)
+  decided_by                                  String?                   @db.Uuid
+  decided_at                                  DateTime?                 @db.Timestamptz(6)
+  decision_note                               String?
+  created_at                                  DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at                                  DateTime                  @default(now()) @db.Timestamptz(6)
+  academy_attendance                          academy_attendance[]
+  academy_courses                             academy_courses           @relation(fields: [course_id], references: [id], onUpdate: NoAction)
+  users_academy_enrollments_decided_byTousers users?                    @relation("academy_enrollments_decided_byTousers", fields: [decided_by], references: [id], onUpdate: NoAction)
+  users_academy_enrollments_user_idTousers    users                     @relation("academy_enrollments_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  academy_lesson_progress                     academy_lesson_progress[]
+
+  @@unique([id, course_id], map: "academy_enrollments_id_course_key")
+  @@unique([course_id, user_id], map: "academy_enrollments_one_per_member")
+  @@index([course_id, status], map: "academy_enrollments_course_status")
+  @@index([user_id], map: "academy_enrollments_user")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_lesson_progress {
+  enrollment_id       String              @db.Uuid
+  lesson_id           String
+  course_id           String
+  completed_at        DateTime            @default(now()) @db.Timestamptz(6)
+  academy_enrollments academy_enrollments @relation(fields: [enrollment_id, course_id], references: [id, course_id], onDelete: Cascade, onUpdate: NoAction)
+  academy_lessons     academy_lessons     @relation(fields: [lesson_id, course_id], references: [id, course_id], onUpdate: NoAction)
+
+  @@id([enrollment_id, lesson_id])
+  @@index([course_id, lesson_id], map: "academy_lesson_progress_course")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_lesson_revisions {
+  id                                                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id                                         String
+  lesson_id                                         String?
+  teacher_id                                        String?                 @db.Uuid
+  title                                             String
+  summary                                           String                  @default("")
+  content                                           String                  @default("")
+  video_url                                         String                  @default("")
+  position                                          Int?
+  base_content_version                              Int?
+  status                                            academy_revision_status @default(pending)
+  reviewed_by                                       String?                 @db.Uuid
+  reviewed_at                                       DateTime?               @db.Timestamptz(6)
+  review_note                                       String?
+  published_lesson_id                               String?
+  created_at                                        DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at                                        DateTime                @default(now()) @db.Timestamptz(6)
+  academy_courses                                   academy_courses         @relation(fields: [course_id], references: [id], onUpdate: NoAction)
+  users_academy_lesson_revisions_reviewed_byTousers users?                  @relation("academy_lesson_revisions_reviewed_byTousers", fields: [reviewed_by], references: [id], onUpdate: NoAction)
+  users_academy_lesson_revisions_teacher_idTousers  users?                  @relation("academy_lesson_revisions_teacher_idTousers", fields: [teacher_id], references: [id], onUpdate: NoAction)
+  academy_lessons                                   academy_lessons?        @relation(fields: [lesson_id, course_id], references: [id, course_id], onDelete: Restrict, onUpdate: NoAction, map: "academy_revisions_lesson_fk")
+
+  /// In the database this is a PARTIAL UNIQUE index (one pending revision per lesson). Prisma would read it as making the
+  /// lesson relation one-to-one and refuse the schema, so it is declared as a plain index here. After any `prisma db pull`,
+  /// re-apply this edit and the "academy_lesson_revisions[]" list on academy_lessons.
+  @@index([course_id, lesson_id], map: "academy_revisions_one_pending_per_lesson")
+  @@index([status, created_at], map: "academy_revisions_status_created")
+  @@index([teacher_id], map: "academy_revisions_teacher")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_lessons {
+  id                       String
+  course_id                String
+  title                    String
+  summary                  String                    @default("")
+  content                  String                    @default("")
+  video_url                String                    @default("")
+  position                 Int                       @default(0)
+  content_version          Int                       @default(1)
+  created_at               DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime                  @default(now()) @db.Timestamptz(6)
+  academy_lesson_progress  academy_lesson_progress[]
+  academy_lesson_revisions academy_lesson_revisions[]
+  academy_courses          academy_courses           @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([course_id, id])
+  @@unique([id, course_id], map: "academy_lessons_id_course_key")
+  @@index([course_id, position], map: "academy_lessons_course_position")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_live_classes {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  course_id          String
+  title              String
+  description        String               @default("")
+  starts_at          DateTime             @db.Timestamptz(6)
+  ends_at            DateTime             @db.Timestamptz(6)
+  provider           String               @default("")
+  join_url           String               @default("")
+  recording_url      String               @default("")
+  status             academy_live_status  @default(scheduled)
+  created_by         String?              @db.Uuid
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
+  academy_attendance academy_attendance[]
+  academy_courses    academy_courses      @relation(fields: [course_id], references: [id], onUpdate: NoAction)
+  users              users?               @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+
+  @@unique([id, course_id], map: "academy_live_classes_id_course_key")
+  @@index([course_id, starts_at], map: "academy_live_classes_course_start")
+  @@schema("public")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model academy_teacher_profiles {
+  user_id           String    @id @db.Uuid
+  display_name      String
+  headline          String    @default("")
+  bio               String    @default("")
+  photo_path        String?
+  is_public         Boolean   @default(false)
+  public_consent_at DateTime? @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(6)
+  users             users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
 enum aal_level {
   aal1
   aal2
@@ -1088,6 +1308,52 @@ enum submission_type {
   contact
   other
   assignment
+  teacher_application
 
   @@schema("public")
 }
+
+enum academy_attendance_status {
+  present
+  late
+  absent
+  excused
+
+  @@schema("public")
+}
+
+enum academy_course_status {
+  published
+  coming_soon
+  draft
+
+  @@schema("public")
+}
+
+enum academy_enrollment_status {
+  pending
+  active
+  rejected
+  withdrawn
+
+  @@schema("public")
+}
+
+enum academy_live_status {
+  scheduled
+  cancelled
+  completed
+
+  @@schema("public")
+}
+
+enum academy_revision_status {
+  pending
+  approved
+  rejected
+  withdrawn
+
+  @@schema("public")
+}
+
+

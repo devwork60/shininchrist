@@ -144,7 +144,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: "ShininChrist Academy",
     question: "What is ShininChrist Academy?",
     answer:
-      "ShininChrist Academy is the educational arm of ShininChrist and is organized around six Fields of Learning: Scripture & Theology; Arts & Humanities; Mathematics & Sciences; Social Sciences & Business; Information & Digital Technology; Life Skills & Practical Skills.",
+      "ShininChrist Academy is the educational arm of ShininChrist and is organized around six Fields of Learning: Scripture & Theology; Arts & Humanities; Mathematics & Sciences; Social Sciences & Business; Information & Digital Technology; Literacy and Life Skills.",
   },
   {
     id: "academy-for-adults",

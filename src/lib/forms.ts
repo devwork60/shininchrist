@@ -82,7 +82,7 @@ export interface SubmissionFilter {
 
 export const listSubmissions = async (filter?: SubmissionFilter) => {
   const where: {
-    type?: submission_type;
+    type?: submission_type | { not: submission_type };
     status?: submission_status;
     OR?: Array<{
       name?: { contains: string; mode: "insensitive" };
@@ -91,7 +91,9 @@ export const listSubmissions = async (filter?: SubmissionFilter) => {
     }>;
   } = {};
 
-  if (filter?.type && filter.type !== "all") {
+  // Teacher applications are reviewed in Academy > Teacher applications (they carry private documents and a role decision).
+  where.type = { not: "teacher_application" };
+  if (filter?.type && filter.type !== "all" && filter.type !== "teacher_application") {
     where.type = filter.type as submission_type;
   }
   if (filter?.status && filter.status !== "all") {
@@ -138,6 +140,9 @@ export const updateSubmissionStatus = async (
     | "completed",
   adminNotes?: string,
 ) => {
+  const current = await prisma.form_submissions.findUnique({ where: { id }, select: { type: true } });
+  if (current?.type === "teacher_application")
+    throw new Error("Teacher applications are reviewed under Academy > Teacher applications.");
   return prisma.form_submissions.update({
     where: { id },
     data: {

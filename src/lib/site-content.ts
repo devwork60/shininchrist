@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { NAV_ITEMS, type NavChild, type NavItem } from "@/constant/navData";
+import { readAcademyCourses, readAcademyEditorState, saveAcademyCourses } from "@/lib/academy-courses";
 import { prisma } from "@/lib/prisma";
 import {
   CONTENT_KEYS,
@@ -76,9 +77,35 @@ export const getDailyEntries = async (): Promise<{
   return { entries, saved: Boolean(saved) && entries !== DEFAULTS.daily_entries };
 };
 
-/** The Academy courses with their lessons, resources and assignments (the guide's subjects until an admin saves). */
-export const getAcademyCourses = () =>
-  read<AcademyCourse[]>("academy_courses", DEFAULTS.academy_courses);
+export const ACADEMY_TAG = "academy-courses";
+
+/** Courses and lessons from their own tables, cached like the other content (5 minutes, or until an admin saves). */
+const loadAcademy = unstable_cache(
+  async () => {
+    try {
+      const courses = await readAcademyCourses();
+      return courses ? { value: courses } : null;
+    } catch {
+      return null;
+    }
+  },
+  ["academy-courses"],
+  { tags: [CONTENT_TAG, ACADEMY_TAG], revalidate: 300 },
+);
+
+/**
+ * The Academy courses with their lessons, resources and assignments (the guide's subjects until an admin saves).
+ * Read from the academy_courses / academy_lessons tables; the shape is the same as when it came from site_content.
+ */
+export const getAcademyCourses = async (): Promise<AcademyCourse[]> => {
+  const saved = await loadAcademy();
+  if (!saved) return DEFAULTS.academy_courses;
+  try {
+    return sanitize("academy_courses", saved.value) as AcademyCourse[];
+  } catch {
+    return DEFAULTS.academy_courses;
+  }
+};
 
 /** The menu with the saved labels and links, keeping each dropdown row's icon and description from the design. */
 export const getNavItems = async (): Promise<NavItem[]> => {
@@ -109,6 +136,22 @@ export const getEditorContent = async () => ({
   daily_entries: (await getDailyEntries()).entries,
 });
 
+/**
+ * What the admin Academy editor shows: read straight from the database (not the 5-minute page cache), with the version
+ * token the editor sends back on save and each lesson's content version.
+ */
+export const getAcademyEditorData = async () => {
+  try {
+    const state = await readAcademyEditorState();
+    const courses = state.courses
+      ? (sanitize("academy_courses", state.courses) as AcademyCourse[])
+      : DEFAULTS.academy_courses;
+    return { courses, version: state.version, lessonVersions: state.lessonVersions };
+  } catch {
+    return { courses: DEFAULTS.academy_courses, version: "", lessonVersions: {} as Record<string, number> };
+  }
+};
+
 /** Validates and saves one section. Admin only (callers check getAdminUser first). */
 export const saveSiteContent = async (
   adminId: string,
@@ -118,7 +161,29 @@ export const saveSiteContent = async (
   if (!(CONTENT_KEYS as readonly string[]).includes(String(key)))
     throw new Error("Unknown section");
   const section = key as ContentKey;
-  const value = sanitize(section, input) as unknown as Prisma.InputJsonValue;
+  const clean = sanitize(section, input);
+  if (section === "academy_courses") {
+    // Courses and lessons are saved to their own tables. The old site_content row is deliberately left untouched
+    // as a snapshot (from the backfill) so the change can be rolled back.
+    const courses = clean as AcademyCourse[];
+    // The editor sends back the version it loaded; a save is refused if the database has changed since (see academy-courses.ts).
+    const expected = (input as { version?: unknown } | null)?.version;
+    const { version, lessonVersions } = await saveAcademyCourses(adminId, courses, typeof expected === "string" ? expected : undefined);
+    await prisma.audit_log.create({
+      data: {
+        actor_id: adminId,
+        action: "content.save",
+        target: section,
+        details: {
+          store: "academy tables",
+          courses: courses.length,
+          lessons: courses.reduce((total, course) => total + course.lessons.length, 0),
+        },
+      },
+    });
+    return { version, lessonVersions };
+  }
+  const value = clean as unknown as Prisma.InputJsonValue;
   await prisma.site_content.upsert({
     where: { key: section },
     create: { key: section, value, updated_by: adminId },

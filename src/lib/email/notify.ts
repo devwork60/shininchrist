@@ -233,6 +233,44 @@ export const notifySuspension = async (
   );
 };
 
+/** Tells a teacher applicant the result. One email per application and decision (retries do not repeat it). */
+export const notifyTeacherApplicationDecision = async (
+  applicationId: string,
+  to: string,
+  name: string,
+  accepted: boolean,
+  message: string,
+) => {
+  await deliver(
+    `teacher_application:${applicationId}:${accepted ? "accepted" : "declined"}`,
+    `teacher_application_${accepted ? "accepted" : "declined"}`,
+    to,
+    t.teacherApplicationResult(name, accepted, message),
+  );
+};
+
+/**
+ * Tells a member the result of their course enrollment request. One email per request round and decision, so a
+ * member who asks again later is told again, but retries and double clicks are not repeated.
+ */
+export const notifyEnrollmentDecision = async (
+  enrollmentId: string,
+  requestCount: number,
+  to: string,
+  name: string,
+  courseTitle: string,
+  approved: boolean,
+  note: string,
+) => {
+  const decision = approved ? "approved" : "rejected";
+  await deliver(
+    `enrollment:${enrollmentId}:${requestCount}:${decision}`,
+    `enrollment_${decision}`,
+    to,
+    t.enrollmentDecision(name, courseTitle, approved, note),
+  );
+};
+
 export const notifyFormSubmission = async (
   typeLabel: string,
   reference: string,

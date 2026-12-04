@@ -11,7 +11,11 @@ const LoginPage = async ({ searchParams }: PageProps<"/login">) => {
   // Someone who is already signed in is not asked to sign in again: send them on to where they were heading.
   // (Signing in never unlocks member content by itself: the destination page still checks membership.)
   const user = await getCurrentUser().catch(() => null);
-  if (user) redirect(safeNext.startsWith("/login") ? "/account" : safeNext);
+  if (user) {
+    // The default "/account" means no specific page was requested: admins go to the Overview, everyone else home.
+    if (safeNext === "/account" || safeNext.startsWith("/login")) redirect(user.isAdmin ? "/admin" : "/");
+    redirect(safeNext);
+  }
 
   return (
     <main className="flex-1">

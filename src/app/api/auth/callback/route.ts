@@ -39,6 +39,22 @@ export async function GET(request: NextRequest) {
           }
         }
 
+        // "/account" is only the sign-in default (nobody asked for a specific page). Admins land on the admin
+        // Overview and everyone else on the home page. A page the person was sent to log in for is kept as is.
+        if (next === "/account") {
+          let admin = false;
+          try {
+            const { prisma } = await import("@/lib/prisma");
+            admin =
+              (await prisma.user_roles.count({
+                where: { user_id: user.id, role: { in: ["admin", "super_admin"] } },
+              })) > 0;
+          } catch (e) {
+            console.error("Callback admin lookup error:", e);
+          }
+          destination = `${site}${admin ? "/admin" : "/"}`;
+        }
+
         if (Date.now() - Date.parse(user.created_at) < 10 * 60 * 1000) {
           const name =
             (user.user_metadata?.full_name as string | undefined) ??
